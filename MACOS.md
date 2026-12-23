@@ -33,9 +33,8 @@ Tested on one Apple silicon Mac with macOS 27.2.1 and Idle Slayer 7.4.4 from Ste
 
 | Mod | Builds | Loads |
 |---|---|---|
-| ArmoryManager, AutoAscendingHeights, AutoRageMode, BetterUpgrades, BonusStageCompleterLocal, ExperimentalMods, HawkTuah, MinionSender, PerfectChestHunter, QualityOfLifeMods | Yes | Yes |
+| ArmoryManager, AutoAscend, AutoAscendingHeights, AutoRageMode, BetterUpgrades, BonusStageCompleterLocal, BonusStageQuestCompleter, Enhanced_Quests, Enhanced_Quests_Local, ExperimentalMods, HawkTuah, MinionSender, PerfectChestHunter, QualityOfLifeMods | Yes | Yes |
 | AutoJumpMod | Yes | Yes, but one hook is skipped (see below) |
-| AutoAscend, BonusStageQuestCompleter, Enhanced_Quests, Enhanced_Quests_Local | Yes | Not tested yet |
 | NoSyncGameLoad | Yes | Not tested, because it conflicts with the core mod |
 | NoSpecialBoxesMode | No, its `ConfigFile.cs` is not in the repository | No |
 
