@@ -35,6 +35,12 @@ public class Plugin : MelonMod
     public override void OnSceneWasLoaded(int buildIndex, string sceneName)
     {
         if (sceneName != "Game") return;
+
+        // Signing in or loading a cloud save reloads this scene with a new player.
+        // AutoJump survives the reload and still points at the old one, so replace it.
+        if (AutoJump.Instance)
+            UnityEngine.Object.DestroyImmediate(AutoJump.Instance.gameObject);
+
         ModUtils.RegisterComponent<AutoJump>();
  //       ModUtils.RegisterComponent<CheatTriggerRoll>();
     }
