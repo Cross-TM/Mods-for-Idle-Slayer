@@ -60,4 +60,8 @@
 		</None>
 	</ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\QuestLists.cs" Link="QuestLists.cs" />
+  </ItemGroup>
+
 </Project>

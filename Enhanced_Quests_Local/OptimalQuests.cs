@@ -1,4 +1,5 @@
 ﻿using HarmonyLib;
+using SharedCode;
 using Il2Cpp;
 using UnityEngine;
 //using UnityEngine.UI;
@@ -127,7 +128,7 @@ public class OptimalQuests : MonoBehaviour
         var questsList = _gameObject.GetComponent<QuestsList>();
         if (questsList == null) return;
 
-        _questsList = questsList.lastScrollListData;
+        _questsList = questsList.GetUnclaimedQuests();
     }
 
 
@@ -282,52 +283,52 @@ public class OptimalQuests : MonoBehaviour
 
     private bool CanBeAutoCompleted(Quest quest)
     {
-        QuestType questType = quest.questType;
+        QuestType questType = quest.type;
 
         switch (questType)
         {
             //Quick Quests
-            case QuestType.CompleteDailyQuests:
-            case QuestType.HitRandomSilverBoxes:
-            case QuestType.PickUpCoins:
-            case QuestType.PickUpGemstones:
+            case var _ when questType == QuestTypes.list.CompleteDailyQuests:
+            case var _ when questType == QuestTypes.list.HitRandomSilverBoxes:
+            case var _ when questType == QuestTypes.list.PickUpCoins:
+            case var _ when questType == QuestTypes.list.PickUpGemstones:
                 return true;
 
             //Chest Hunt Daily vs Weekly and if relevant quest is completed
-            case QuestType.ChestHuntChests:
+            case var _ when questType == QuestTypes.list.ChestHuntChests:
                 {
                     var questTypeName = quest.GetIl2CppType().FullName;
                     if (ChestKeyQuest.isClaimed) return true; else return false;
                 }
 
             //Kill With Rage Mode Daily vs Weekly
-            case QuestType.KillEnemiesWithRageMode:
+            case var _ when questType == QuestTypes.list.KillEnemiesWithRageMode:
                 {
                     var questTypeName = quest.GetIl2CppType().FullName;
                     if (questTypeName == "DailyQuest") return true; else return false;
                 }
 
             //Conditional Quests
-            case QuestType.GetMaterials:
-            case QuestType.KillEnemies:
-            case QuestType.KillGiants:
+            case var _ when questType == QuestTypes.list.GetMaterials:
+            case var _ when questType == QuestTypes.list.KillEnemies:
+            case var _ when questType == QuestTypes.list.KillGiants:
                 return ConditionalQuestCheck(quest);
 
             //Medium Quests
-            case QuestType.BonusStage:
-            case QuestType.BonusStageSections:
-            case QuestType.Boost:
+            case var _ when questType == QuestTypes.list.BonusStage:
+            case var _ when questType == QuestTypes.list.BonusStageSections:
+            case var _ when questType == QuestTypes.list.Boost:
                 return (dailiesRerolled > 15);
 
             //Long Quests
-            case QuestType.HitRandomBoxes:
-            case QuestType.UseRageMode:
+            case var _ when questType == QuestTypes.list.HitRandomBoxes:
+            case var _ when questType == QuestTypes.list.UseRageMode:
                 return (dailiesRerolled > 20);
 
             //Manual Quest
-            case QuestType.CraftTemporaryItems:
-            case QuestType.GoThroughPortals:
-            case QuestType.WindDashKills:
+            case var _ when questType == QuestTypes.list.CraftTemporaryItems:
+            case var _ when questType == QuestTypes.list.GoThroughPortals:
+            case var _ when questType == QuestTypes.list.WindDashKills:
                 return false;
 
             default:
@@ -344,7 +345,7 @@ public class OptimalQuests : MonoBehaviour
         else
             currentMap = new BaseMap(_mapController.lastRunnerMap.Pointer);
 
-        if (quest.questType == QuestType.KillGiants)
+        if (quest.type == QuestTypes.list.KillGiants)
         {
             foreach (Enemy enemy in currentMap.currentStageEnemies)
             {
@@ -354,7 +355,7 @@ public class OptimalQuests : MonoBehaviour
                 }
             }
         }
-        else if (quest.questType == QuestType.KillEnemies)
+        else if (quest.type == QuestTypes.list.KillEnemies)
         {
             if (quest.enemyToKill.name == "enemy_king_goblin" || quest.enemyToKill.name == "enemy_soul_goblin")
             {
@@ -369,7 +370,7 @@ public class OptimalQuests : MonoBehaviour
                 }
             }
         }
-        else if (quest.questType == QuestType.GetMaterials)
+        else if (quest.type == QuestTypes.list.GetMaterials)
         {
             foreach (Enemy enemy in currentMap.currentStageEnemies)
             {
@@ -395,7 +396,7 @@ public class OptimalQuests : MonoBehaviour
         {
             var dq = new DailyQuest(quest.Pointer);
 
-            //            Plugin.Logger.Msg($"Rerolling Daily Quest: {dq.questType} - {dq.name}");
+            //            Plugin.Logger.Msg($"Rerolling Daily Quest: {dq.type} - {dq.name}");
 
             _dailyQuestReroll.PrepareReroll(dq);
             yield return new WaitForSeconds(0.01f);

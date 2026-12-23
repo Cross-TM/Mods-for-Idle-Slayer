@@ -1,4 +1,5 @@
 using HarmonyLib;
+using SharedCode;
 using Il2Cpp;
 using UnityEngine;
 using UnityEngine.UI;
@@ -225,7 +226,7 @@ y    private bool WeekliesChanged;
         var questsList = _gameObject.GetComponent<QuestsList>();
         if (questsList == null) return;
 
-        _questsList = questsList.lastScrollListData;
+        _questsList = questsList.GetUnclaimedQuests();
     }
 
     private void CheckQuestsForClaims()
@@ -248,6 +249,7 @@ y    private bool WeekliesChanged;
     public void CheckToRegenerate()
     {
         RefreshQuestList();
+        if (_questsList == null) return;
 
         int dailyQuestsCount = 0;
         int weeklyQuestsCount = 0;
