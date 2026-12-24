@@ -56,6 +56,10 @@ namespace AutoJumpMod
             "BonusStageCompleter.BonusStageCompleter, BonusStageCompleter",
             "_skipAtSpiritBoostEnabled"
         );
+        private readonly ModFlagChecker _bscLocalChecker = new(
+            "BonusStageCompleterLocal.BonusStageCompleter, BonusStageCompleterLocal",
+            "_skipAtSpiritBoostEnabled"
+        );
         private readonly ModFlagChecker _autoBoostChecker = new(
             "AutoBoost.AutoBoost, AutoBoost",
             "_windDashEnabled"
@@ -155,7 +159,7 @@ namespace AutoJumpMod
 
             if (now - _lastModCheckTime > 1f)
             {
-                _isBscLoadedCached = _bscChecker.IsLoaded();
+                _isBscLoadedCached = _bscChecker.IsLoaded() || _bscLocalChecker.IsLoaded();
                 _isAutoBoostLoadedCached = _autoBoostChecker.IsLoaded();
 /*                _isArmoryManagerLoadedCached = _armoryManagerChecker.IsLoaded();
 */                _lastModCheckTime = now;
@@ -188,7 +192,7 @@ namespace AutoJumpMod
 
 
         public bool IsBscLoaded() => _isBscLoadedCached;
-        public bool ShouldSkipAtSpiritBoost() => _bscChecker.GetBoolFlag();
+        public bool ShouldSkipAtSpiritBoost() => _bscChecker.GetBoolFlag() || _bscLocalChecker.GetBoolFlag();
         public bool IsAutoBoostLoaded() => _isAutoBoostLoadedCached;
         public bool IsWindDashEnabled() => _autoBoostChecker.GetBoolFlag();
 //        public bool IsArmoryManagerLoaded() => _isArmoryManagerLoadedCached;

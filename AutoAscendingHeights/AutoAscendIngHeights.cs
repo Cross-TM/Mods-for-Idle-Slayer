@@ -1,9 +1,7 @@
-﻿﻿using System.Collections;
-using UnityEngine;
+﻿﻿using UnityEngine;
 using UnityEngine.EventSystems;
 using HarmonyLib;
 
-using MelonLoader;
 using IdleSlayerMods.Common.Extensions;
 using Il2Cpp;
 
@@ -17,13 +15,13 @@ public class AutoAscendIngHeights : MonoBehaviour
     const float LeftPadX = 0.05f;
     const float RightPadX = 0.95f;
     const float PadY = 0.5f;
-    const float HoldTime = 2f;
+    const float StandingTimeToWalk = 0.25f;
+    const float AirTimeToStop = 0.5f;
 
     // singletons
     AscendingHeightsController _ascendingCtrl;
     Divinity _higherAltitudes;
     PlayerMovement _pm;
-    JumpPanel _jumpPanel;
     PlayerInventory _pi;
 
     Enemy _frozenSouls = Enemies.list.FrozenSouls;
@@ -39,6 +37,9 @@ public class AutoAscendIngHeights : MonoBehaviour
     // state
     bool _autoAscend = true;
     bool _holdingRight;
+    bool _rightPressed;
+    float _standingTime;
+    float _airTime;
 
     float AscendingStartingHeight = -1;
     float MtOttoStartingHeight = -1;
@@ -55,8 +56,6 @@ public class AutoAscendIngHeights : MonoBehaviour
 
     void Start()
     {
-        _jumpPanel = JumpPanel.instance;
-
         _leftPad = MakePad(LeftPadX);
         _rightPad = MakePad(RightPadX);
 
@@ -73,8 +72,9 @@ public class AutoAscendIngHeights : MonoBehaviour
 
         if (!GameState.IsAscendingHeights())
         {
-            if (_holdingRight)
-                _holdingRight = false;
+            SetHoldingRight(false);
+            _standingTime = 0f;
+            _airTime = 0f;
             return;
         }
 
@@ -83,14 +83,7 @@ public class AutoAscendIngHeights : MonoBehaviour
             Maps.list.AscendingHeightsStage1.finishAtDistance = FinishHeight;
             Maps.list.MtOttoAscendingHeights.finishAtDistance = FinishHeight;
 
-            if (_ascendingCtrl.FinishHeightReached() && _pm.IsGrounded())
-            {
-                if (!_holdingRight)
-                {
-                    _holdingRight = true;
-                    MelonCoroutines.Start(HoldRightPad());
-                }
-            }
+            UpdateHoldingRight();
         }
         else
         {
@@ -101,6 +94,9 @@ public class AutoAscendIngHeights : MonoBehaviour
 
     float FinishHeight =>
         (_higherAltitudes.unlocked ? -975f : 25f);
+
+    bool IsPlaying =>
+        _ascendingCtrl.currentState == AscendingHeightsController.AscendingHeightsState.Playing;
 
     void ToggleAutoAscend()
     {
@@ -113,11 +109,66 @@ public class AutoAscendIngHeights : MonoBehaviour
             );
     }
 
-    IEnumerator HoldRightPad()
+    // The finish height is reached while still bouncing on platforms, so wait until the player stands still
+    void UpdateHoldingRight()
     {
-        _jumpPanel.OnPointerDown(_rightPad);
-        yield return new WaitForSeconds(HoldTime);
-        _jumpPanel.OnPointerUp(_rightPad);
+        var grounded = _pm.IsGrounded();
+        var standing = grounded
+            && IsPlaying
+            && _ascendingCtrl.FinishHeightReached()
+            && Mathf.Abs(_pm.rigidBody.linearVelocity.y) < 0.1f;
+
+        _standingTime = standing ? _standingTime + Time.deltaTime : 0f;
+        _airTime = grounded ? 0f : _airTime + Time.deltaTime;
+
+        if (_standingTime >= StandingTimeToWalk)
+            SetHoldingRight(true);
+        else if (_airTime >= AirTimeToStop)
+            SetHoldingRight(false);
+    }
+
+    void SetHoldingRight(bool holding)
+    {
+        if (_holdingRight == holding) return;
+        _holdingRight = holding;
+
+        // The window may have been resized since the pad was made
+        if (holding)
+            _rightPad.position = new Vector2(Screen.width * RightPadX, Screen.height * PadY);
+
+        Plugin.Logger.Msg(holding ? "Walking right to the finish" : "Stopped walking right");
+    }
+
+    // JumpPanel.LateUpdate releases a press that has no real mouse button, key or touch behind it.
+    // Press again after each one, until the finish line or the chest at the end takes over.
+    void HoldRight()
+    {
+        var hold = _holdingRight
+            && _autoAscend
+            && GameState.IsAscendingHeights()
+            && IsPlaying;
+
+        if (hold)
+        {
+            JumpPanel.lastPointerEventData = _rightPad;
+            JumpPanel.jumpPressed = true;
+        }
+        else if (_rightPressed)
+        {
+            JumpPanel.jumpPressed = false;
+        }
+
+        _rightPressed = hold;
+    }
+
+    [HarmonyPatch(typeof(JumpPanel), "LateUpdate")]
+    public class JumpPanelPatch
+    {
+        [HarmonyPostfix]
+        static void Postfix()
+        {
+            if (Instance) Instance.HoldRight();
+        }
     }
 
     static PointerEventData MakePad(float xFrac) => new PointerEventData(EventSystem.current)

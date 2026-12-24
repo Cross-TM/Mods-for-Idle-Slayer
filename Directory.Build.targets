@@ -1,0 +1,34 @@
+<Project>
+    <!--
+        macOS support. Windows builds are unaffected: everything here is conditional on macOS.
+        MSBuild imports this file into every mod automatically, after the project and its .csproj.user.
+        See MACOS.md.
+    -->
+    <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+        <!-- Override with -p:IdleSlayerGameDir="/path/to/Idle Slayer" -->
+        <IdleSlayerGameDir Condition="'$(IdleSlayerGameDir)' == ''">$(HOME)/Library/Application Support/Steam/steamapps/common/Idle Slayer</IdleSlayerGameDir>
+
+        <!-- An x64-only DLL cannot be loaded by the native Apple silicon game -->
+        <PlatformTarget>AnyCPU</PlatformTarget>
+
+        <!-- The projects point at the Windows mod manager. There is none on macOS, so find the same DLLs in the game folder. -->
+        <AssemblySearchPaths>$(IdleSlayerGameDir)/MelonLoader/Il2CppAssemblies;$(IdleSlayerGameDir)/MelonLoader/net6;$(IdleSlayerGameDir)/MelonLoader/Dependencies/SupportModules;$(IdleSlayerGameDir)/Mods;$(AssemblySearchPaths)</AssemblySearchPaths>
+    </PropertyGroup>
+
+    <ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+        <!-- Some projects list a manifest that is not in the repository. It is only used by the Windows mod manager. -->
+        <None Remove="Assets\manifest.json" Condition="!Exists('$(MSBuildProjectDirectory)/Assets/manifest.json')" />
+    </ItemGroup>
+
+    <!-- Fail with one clear message instead of hundreds of missing-type errors -->
+    <Target Name="CheckMacGameFiles" BeforeTargets="ResolveAssemblyReferences" Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+        <Error Condition="!Exists('$(IdleSlayerGameDir)/MelonLoader/Il2CppAssemblies/Assembly-CSharp.dll')" Text="No MelonLoader game assemblies in $(IdleSlayerGameDir). Install MelonLoader and start the game once, or set IdleSlayerGameDir. See MACOS.md." />
+        <Error Condition="!Exists('$(IdleSlayerGameDir)/Mods/IdleSlayerMods.Common.dll')" Text="IdleSlayerMods.Common.dll is not in $(IdleSlayerGameDir)/Mods. Install the core mod first. See MACOS.md." />
+    </Target>
+
+    <!-- Replaces the Windows deploy target of the same name in the .csproj.user files -->
+    <Target Name="CustomFolderDeploy" AfterTargets="AfterBuild" Condition="$([MSBuild]::IsOSPlatform('OSX')) And '$(InstallMod)' != 'false'">
+        <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(IdleSlayerGameDir)/Mods" SkipUnchangedFiles="true" />
+        <Message Importance="high" Text="Installed $(TargetFileName) to $(IdleSlayerGameDir)/Mods" />
+    </Target>
+</Project>

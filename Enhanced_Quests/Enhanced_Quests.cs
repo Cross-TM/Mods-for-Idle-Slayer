@@ -1,4 +1,5 @@
 using HarmonyLib;
+using SharedCode;
 using Il2Cpp;
 using MelonLoader;
 using System.Collections;
@@ -91,7 +92,7 @@ public class Enhanced_Quests : MonoBehaviour
         var questsList = _gameObject.GetComponent<QuestsList>();
         if (questsList == null) return;
 
-        _questsList = questsList.lastScrollListData;
+        _questsList = questsList.GetUnclaimedQuests();
     }
 
 

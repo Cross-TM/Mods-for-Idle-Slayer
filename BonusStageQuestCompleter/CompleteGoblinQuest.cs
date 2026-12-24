@@ -1,3 +1,4 @@
+using SharedCode;
 using Il2Cpp;
 using UnityEngine;
 using HarmonyLib;
@@ -24,7 +25,9 @@ public class CompleteGoblinQuest : MonoBehaviour
 
     private void CompleteHyperModeQuest()
     {
-        questList = QuestsList.instance?.lastScrollListData;
+        questList = QuestsList.instance?.GetUnclaimedQuests();
+
+        if (questList == null) return;
 
         foreach (Quest quest in questList)
         {

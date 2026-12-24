@@ -1,4 +1,5 @@
 ﻿using IdleSlayerMods.Common.Extensions;
+using SharedCode;
 using Il2Cpp;
 using System;
 using System.Collections.Generic;
@@ -90,7 +91,7 @@ namespace AutoAscendMod
         private void RefreshQuestsScrollList()
         {
             _questGameObject.GetComponent<QuestsList>().RefreshList();
-            questsScrollList = _questGameObject.GetComponent<QuestsList>().lastScrollListData;
+            questsScrollList = _questGameObject.GetComponent<QuestsList>().GetUnclaimedQuests();
             
             _portalPurchased = AscensionSkills.list.Portals.unlocked;
         }
@@ -105,6 +106,8 @@ namespace AutoAscendMod
 //            Plugin.Logger.Msg("GameState is Runner, proceeding with quest checks...");
 
             RefreshQuestsScrollList();
+
+            if (questsScrollList == null) return;
 
             if (_portalPurchased)
             {
@@ -168,11 +171,11 @@ namespace AutoAscendMod
 
             }
 
-            if (matches.Count == 0 && priority == "Special" && quest.questType != QuestType.KillEnemiesOfType)
+            if (matches.Count == 0 && priority == "Special" && quest.type != QuestTypes.list.KillEnemiesOfType)
             {
                 Quest blocker;
 
-                if (quest.questType == QuestType.KillEnemies)
+                if (quest.type == QuestTypes.list.KillEnemies)
                 {
                     blocker = quest.enemyToKill.upgradeToUnlockIt.unlockedWithQuest;
                     matches = BestMapForQuest(blocker, "Special");
@@ -229,20 +232,19 @@ namespace AutoAscendMod
 
         private bool QuestRequiresEnemyScan(Quest quest)
         {
-            switch (quest.questType)
-            {
-                case QuestType.KillEnemies when !IsSoulExclusion(quest.enemyToKill):
-                case QuestType.KillEnemiesWithArrows when quest.enemyToKill.name != "enemy_king_goblin":
-                case QuestType.KillEnemiesWithCharacter:
-                case QuestType.KillEnemiesOfType:
-                    return true;
+            var types = QuestTypes.list;
 
-                case QuestType.KillGiants:
-                    return quest.enemyToKill != null;
+            if (quest.type == types.KillEnemies)
+                return !IsSoulExclusion(quest.enemyToKill);
 
-                default:
-                    return false;
-            }
+            if (quest.type == types.KillEnemiesWithArrows)
+                return quest.enemyToKill.name != "enemy_king_goblin";
+
+            if (quest.type == types.KillGiants)
+                return quest.enemyToKill != null;
+
+            return quest.type == types.KillEnemiesWithCharacter
+                || quest.type == types.KillEnemiesOfType;
         }
 
         private bool MapMatchesQuest(BaseMap map, Quest quest)
@@ -284,7 +286,7 @@ namespace AutoAscendMod
             bool SkinSet = false;
             foreach (var q in questsScrollList)
             {
-                if (q.questType == QuestType.KillEnemiesWithCharacter)
+                if (q.type == QuestTypes.list.KillEnemiesWithCharacter)
                 {
                     bestMap.SetCurrentStageEnemies();
 
@@ -325,7 +327,7 @@ namespace AutoAscendMod
                 Plugin.Logger.Msg($"Quest Name: {quest.name}");
                 Plugin.Logger.Msg($"Localized Name: {quest.localizedName}");
                 Plugin.Logger.Msg($"Description: {quest.GetDescription()}");
-                Plugin.Logger.Msg($"Quest Type: {quest.questType}");
+                Plugin.Logger.Msg($"Quest Type: {quest.type?.name ?? "None"}");
                 Plugin.Logger.Msg($"Enemy to Kill: {quest.enemyToKill?.localizedName ?? "None"}");
                 Plugin.Logger.Msg($"Enemy name: {quest.enemyToKill?.name ?? "None"}");
                 Plugin.Logger.Msg($"Enemy Type: {quest.enemyType?.localizedName ?? "None"}");
