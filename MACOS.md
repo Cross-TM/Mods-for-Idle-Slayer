@@ -1,6 +1,6 @@
 # Building and running the mods on macOS
 
-> **Status: experimental.** The mods load in the Mac game on Apple silicon, but only with a patched MelonLoader. None has been tested in gameplay yet. See [what has been tested](#what-has-been-tested).
+> **Status: experimental.** The mods load in the Mac game on Apple silicon, but only with a patched MelonLoader. Nine of them have been used in normal play. See [what has been tested](#what-has-been-tested).
 
 ## Requirements
 
@@ -38,6 +38,8 @@ Tested on one Apple silicon Mac with macOS 27.2.1 and Idle Slayer 7.4.4 from Ste
 | NoSyncGameLoad | Yes | Not tested, because it conflicts with the core mod |
 | NoSpecialBoxesMode | No, its `ConfigFile.cs` is not in the repository | No |
 
-Not tested: gameplay with any of the mods, and Intel Macs.
+These have also been used together in normal play, with no mod errors in the log of the longest session: AutoAscendingHeights, AutoJumpMod, AutoRageMode, BetterUpgrades, BonusStageCompleterLocal, BonusStageQuestCompleter, HawkTuah, PerfectChestHunter and QualityOfLifeMods. Not every feature of each mod was checked.
+
+Not tested: gameplay with the other mods, and Intel Macs.
 
 **AutoJumpMod:** the hook on the end of a horde is refused on Apple silicon, because that game function is too short to patch. The hook is only used in the author's custom build mode.
